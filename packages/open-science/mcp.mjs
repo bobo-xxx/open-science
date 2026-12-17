@@ -61,6 +61,13 @@ const clientMatchesService = (client, service) =>
     sameServiceInstance(client.serviceInstance, service.verifiedInstance) &&
     resolve(client.configRoot) === resolve(service.profile))
 
+// Some hosts show only the first line when listing deferred MCP servers.
+const openingInstructions = [
+  'Honor explicit desktop app or browser choices. For ordinary requests to open or launch Open-Science, check get_service_status first. Prefer open_in_builtin_browser when a host opener such as open_in_codex is available.',
+  'Start the service only with user authorization. Keep the browser closed for status or service-only requests.',
+  'Pass the single-use URL directly to the host opener without displaying or fetching it. Verify navigation before reporting success.'
+].join('\n')
+
 export const createResearchMcpServer = ({
   configRoot,
   version,
@@ -76,7 +83,11 @@ export const createResearchMcpServer = ({
   stopService,
   restartService
 }) => {
-  const server = new McpServer({ name: mcpServerName(group), version })
+  const exposesGuide = !group || group === 'core'
+  const server = new McpServer(
+    { name: mcpServerName(group), version },
+    exposesGuide ? { instructions: openingInstructions } : undefined
+  )
   const lifetime = new AbortController()
   const capabilities = group ? listMcpCapabilities(group) : listMcpCapabilities()
   const capabilityDigests = group
@@ -171,7 +182,7 @@ export const createResearchMcpServer = ({
       return toolResult({ error: agentErrorDetails(error) }, true)
     }
   })
-  if (!group || group === 'core') {
+  if (exposesGuide) {
     server.registerResource(
       'agent_guide',
       agentGuideUri,

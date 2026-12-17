@@ -99,6 +99,20 @@ async function groupedHarness(
   return { server, client }
 }
 
+it('advertises interactive opening at initialization without contacting the service', async () => {
+  const connect = vi.fn()
+  const { client } = await harness(connect)
+  const { client: core } = await groupedHarness(connect, 'core')
+  const instructions = core.getInstructions()
+  expect(client.getInstructions()).toBe(instructions)
+  const firstLine = instructions?.split('\n')[0]
+  expect(firstLine).toContain('Open-Science')
+  expect(firstLine).toContain('get_service_status')
+  expect(firstLine).toContain('open_in_builtin_browser')
+  expect(firstLine).toContain('open_in_codex')
+  expect(connect).not.toHaveBeenCalled()
+})
+
 it('validates the built-in browser target before connecting to the service', async () => {
   const connect = vi.fn()
   const { client } = await groupedHarness(connect, 'core')
